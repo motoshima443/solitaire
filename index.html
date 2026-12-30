@@ -137,12 +137,15 @@
     justify-self: center;
     align-self: start;
     width: min(430px, 100%);
+  }
+  #result, #popup {
+    color: var(--ink);
     background: var(--face);
     border: 2px solid;
     border-color: var(--light) var(--shade) var(--shade) var(--light);
     outline: 1px solid #000;
   }
-  #result h2 {
+  #result h2, #popup h2 {
     margin: 2px;
     padding: 3px 10px;
     font-size: 15px;
@@ -162,6 +165,16 @@
   dt { color: #45423d; }
   dd { margin: 0; font-weight: 700; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* 中央のポップアップ */
+  #popup {
+    width: min(380px, calc(100% - 32px));
+    padding: 0;
+  }
+  #popup::backdrop { background: rgb(0 0 0 / .4); }
+  #popup .body { text-align: center; }
+  #popup .lead { margin: 6px 0 18px; }
+  #popup .btn { min-width: 110px; }
 
   /* 下部の状態表示 */
   .status {
@@ -227,6 +240,14 @@
   <div id="cards" aria-hidden="true"></div>
   <canvas id="fx" aria-hidden="true"></canvas>
 </main>
+
+<dialog id="popup" aria-labelledby="popup-title" aria-describedby="popup-text">
+  <h2 id="popup-title"></h2>
+  <div class="body">
+    <p class="lead" id="popup-text"></p>
+    <form method="dialog"><button class="btn">OK</button></form>
+  </div>
+</dialog>
 
 <footer class="status">
   <span id="message" role="status"></span>
@@ -559,13 +580,22 @@ async function share() {
   window.open('https://twitter.com/intent/tweet?' + q, '_blank', 'noopener');
 }
 
+// 見落とされないよう、ボタンへの返事は画面中央に出す
+const popup = $('popup');
+const answer = (title, done, waiting) => () => {
+  $('popup-title').textContent = title;
+  $('popup-text').textContent = cleared ? done : waiting;
+  popup.showModal();
+};
+popup.addEventListener('click', (e) => { if (e.target === popup) popup.close(); }); // 外側を押しても閉じる
+
 const tell = (done, waiting) => () => say(cleared ? done : waiting);
 $('deal').addEventListener('click', deal);
 $('again').addEventListener('click', deal);
 $('share').addEventListener('click', share);
 $('level').addEventListener('change', deal);
-$('undo').addEventListener('click', tell('戻す手がありません。まだ何もしていません。', '落ち着いてください。まだ配っています。'));
-$('hint').addEventListener('click', tell('ヒント：もう終わっています。', 'ヒント：そのままお待ちください。'));
+$('undo').addEventListener('click', answer('元に戻す', '戻す手がありません。まだ何もしていません。', '落ち着いてください。まだ配っています。'));
+$('hint').addEventListener('click', answer('ヒント', 'もう終わっています。', 'そのままお待ちください。'));
 $('stock').addEventListener('click', tell('山札はもうありません。', 'めくらなくて大丈夫です。'));
 $('waste').addEventListener('click', () => say('捨てるカードはありません。'));
 for (const f of foundations) f.addEventListener('click', tell('もうそろっています。', 'もうすぐそろいます。'));
