@@ -400,7 +400,6 @@ for (const n of tableauNames) {
   const slot = document.createElement('button');
   slot.className = 'slot';
   slot.setAttribute('aria-label', `場札 ${n}列目`);
-  slot.addEventListener('click', () => say('場札はありません。もう全部片付いています。'));
   $('tableau').append(slot);
 }
 
@@ -582,23 +581,23 @@ async function share() {
 
 // 見落とされないよう、ボタンへの返事は画面中央に出す
 const popup = $('popup');
-const answer = (title, done, waiting) => () => {
+const answer = (title, done, waiting = done) => () => {
   $('popup-title').textContent = title;
   $('popup-text').textContent = cleared ? done : waiting;
   popup.showModal();
 };
 popup.addEventListener('click', (e) => { if (e.target === popup) popup.close(); }); // 外側を押しても閉じる
 
-const tell = (done, waiting) => () => say(cleared ? done : waiting);
 $('deal').addEventListener('click', deal);
 $('again').addEventListener('click', deal);
 $('share').addEventListener('click', share);
 $('level').addEventListener('change', deal);
 $('undo').addEventListener('click', answer('元に戻す', '戻す手がありません。まだ何もしていません。', '落ち着いてください。まだ配っています。'));
 $('hint').addEventListener('click', answer('ヒント', 'もう終わっています。', 'そのままお待ちください。'));
-$('stock').addEventListener('click', tell('山札はもうありません。', 'めくらなくて大丈夫です。'));
-$('waste').addEventListener('click', () => say('捨てるカードはありません。'));
-for (const f of foundations) f.addEventListener('click', tell('もうそろっています。', 'もうすぐそろいます。'));
+$('stock').addEventListener('click', answer('山札', '山札はもうありません。', 'めくらなくて大丈夫です。'));
+$('waste').addEventListener('click', answer('捨て札', '捨てるカードはありません。'));
+for (const f of foundations) f.addEventListener('click', answer('組札', 'もうそろっています。', 'もうすぐそろいます。'));
+for (const t of $('tableau').children) t.addEventListener('click', answer('場札', '場札はありません。もう全部片付いています。', '場札には配りません。'));
 
 // スマホのアドレスバー開閉（高さだけの変化）では描き直さない
 let lastW = innerWidth;
